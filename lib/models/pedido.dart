@@ -45,6 +45,7 @@ class ItemPedido {
 
 class Pedido extends Embarcacao {
   String? clientId;
+  String? boatId;
   String responsavel;
   int qtdItens;
   double valor;
@@ -56,6 +57,7 @@ class Pedido extends Embarcacao {
   Pedido({
     super.id,
     this.clientId,
+    this.boatId,
     required super.embarcacao,
     required super.dono,
     required super.telefone,
@@ -196,6 +198,7 @@ class Pedido extends Embarcacao {
     return {
       if (id != null) '_id': id,
       if (clientId != null) 'client': clientId,
+      if (boatId != null && boatId!.trim().isNotEmpty) 'boat': boatId!.trim(),
       'embarcacao': embarcacao,
       'boatName': embarcacao,
       'dono': dono,
@@ -231,11 +234,19 @@ class Pedido extends Embarcacao {
         ? clientRaw
         : (clientMap['_id'] ?? clientMap['id'] ?? json['clientId'])?.toString();
 
+    final resolvedBoatId = boatRaw is String
+        ? boatRaw.trim()
+        : (boatMap['_id'] ?? boatMap['id'] ?? json['boatId'])
+              ?.toString()
+              .trim();
+
     final candidatoBarco =
         (json['boatName'] ??
                 boatMap['name'] ??
+                boatMap['nome'] ??
                 boatMap['embarcacao'] ??
                 (json['embarcacao'] is String ? json['embarcacao'] : '') ??
+                (boatRaw is String ? boatRaw : '') ??
                 '')
             .toString()
             .trim();
@@ -342,6 +353,9 @@ class Pedido extends Embarcacao {
     return Pedido(
       id: (json['_id'] ?? json['id'])?.toString(),
       clientId: resolvedClientId,
+      boatId: (resolvedBoatId != null && resolvedBoatId.isNotEmpty)
+          ? resolvedBoatId
+          : null,
       embarcacao: nomeEmbarcacao,
       dono: nomeDono,
       telefone: telefoneContato,
