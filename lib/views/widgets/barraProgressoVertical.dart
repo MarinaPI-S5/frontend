@@ -1,174 +1,259 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/models/etapaStatus.dart';
+import 'package:frontend/views/pages/pedidoProgress_page.dart';
 
-class TimelineStatusVertical extends StatelessWidget {
-  final StatusPedido statusAtual;
-  final Color corAtiva;
-  final Color corInativa;
-  final Color corRecusado;
-  final double tamanhoCirculo;
-  final double espacamentoVertical;
+class StatusPedidoBadge extends StatelessWidget {
+  final bool recusado;
+  final EtapaOperacao etapaAtual;
 
-  const TimelineStatusVertical({
+  const StatusPedidoBadge({
     super.key,
-    required this.statusAtual,
-    this.corAtiva = const Color(0xFF1DB954),
-    this.corInativa = const Color.fromARGB(255, 207, 207, 207),
-    this.corRecusado = const Color(0xFFE53935),
-    this.tamanhoCirculo = 44.0,
-    this.espacamentoVertical = 32.0,
+    required this.recusado,
+    required this.etapaAtual,
   });
 
-  List<EtapaStatus> _obterEtapasVisiveis() {
-    final bool isRecusado = statusAtual == StatusPedido.recusado;
+  String get _texto {
+    if (recusado) return 'Recusado';
+    if (etapaAtual == EtapaOperacao.encerrado) return 'Encerrado';
+    return 'Em andamento';
+  }
 
-    return [
-      const EtapaStatus(
-        status: StatusPedido.emAnalise,
-        titulo: 'Em análise',
-        icone: Icons.hourglass_empty,
-      ),
-      if (isRecusado)
-        const EtapaStatus(
-          status: StatusPedido.recusado,
-          titulo: 'Recusado',
-          icone: Icons.close,
-        )
-      else ...[
-        const EtapaStatus(
-          status: StatusPedido.aprovado,
-          titulo: 'Aprovado',
-          icone: Icons.check,
-        ),
-        const EtapaStatus(
-          status: StatusPedido.emEspera,
-          titulo: 'Em espera',
-          icone: Icons.hourglass_bottom,
-        ),
-        const EtapaStatus(
-          status: StatusPedido.emPreparo,
-          titulo: 'Em preparo',
-          icone: Icons.inventory_2_outlined,
-        ),
+  Color get _corFundo {
+    if (recusado) return const Color(0xFFFFDADA);
+    if (etapaAtual == EtapaOperacao.encerrado) return const Color(0xFFE7F4EC);
+    return const Color(0xFFFFF3E0);
+  }
 
-        const EtapaStatus(
-          status: StatusPedido.pronto,
-          titulo: 'Pronto',
-          icone: Icons.check_circle,
-        ),
-        const EtapaStatus(
-          status: StatusPedido.navegando,
-          titulo: 'Navegando',
-          icone: Icons.sailing,
-        ),
-        const EtapaStatus(
-          status: StatusPedido.retornando,
-          titulo: 'Retornando',
-          icone: Icons.directions_boat_outlined,
-        ),
-        const EtapaStatus(
-          status: StatusPedido.encerrado,
-          titulo: 'Encerrado',
-          icone: Icons.verified_outlined,
-        ),
-      ],
-    ];
+  Color get _corTexto {
+    if (recusado) return const Color(0xFFE53950);
+    if (etapaAtual == EtapaOperacao.encerrado) return const Color(0xFF1E8E4E);
+    return const Color(0xFFEF6C00);
   }
 
   @override
   Widget build(BuildContext context) {
-    final etapasVisiveis = _obterEtapasVisiveis();
-    final int indiceAtual = etapasVisiveis
-        .indexWhere((e) => e.status == statusAtual)
-        .clamp(0, etapasVisiveis.length - 1);
-
-    final double alturaPasso = tamanhoCirculo + espacamentoVertical;
-    final double alturaTotalLinha = alturaPasso * (etapasVisiveis.length - 1);
-    final double alturaPreenchida = alturaPasso * indiceAtual;
-
-    final bool isRecusado = statusAtual == StatusPedido.recusado;
-    final Color corLinhaAtiva = isRecusado ? corRecusado : corAtiva;
-
-    return Stack(
-      children: [
-        Positioned(
-          left: (tamanhoCirculo / 2) - 1.5,
-          top: tamanhoCirculo / 2,
-          child: Container(
-            width: 3,
-            height: alturaTotalLinha,
-            color: corInativa.withOpacity(0.5),
-          ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: _corFundo,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        _texto,
+        style: TextStyle(
+          color: _corTexto,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
-        Positioned(
-          left: (tamanhoCirculo / 2) - 1.5,
-          top: tamanhoCirculo / 2,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeInOut,
-            width: 3,
-            height: alturaPreenchida,
-            color: corLinhaAtiva,
-          ),
-        ),
+      ),
+    );
+  }
+}
 
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: List.generate(etapasVisiveis.length, (index) {
-            final etapa = etapasVisiveis[index];
-            final bool isUltimo = index == etapasVisiveis.length - 1;
-            final bool isAlcancado = index <= indiceAtual;
-            final bool isEtapaRecusada = etapa.status == StatusPedido.recusado;
+class EtapasOperacaoTimeline extends StatelessWidget {
+  final EtapaOperacao etapaAtual;
+  final bool recusado;
 
-            Color corItem;
-            if (isEtapaRecusada) {
-              corItem = corRecusado;
-            } else if (isAlcancado) {
-              corItem = corAtiva;
-            } else {
-              corItem = corInativa;
-            }
+  const EtapasOperacaoTimeline({
+    super.key,
+    required this.etapaAtual,
+    required this.recusado,
+  });
 
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: isUltimo ? 0 : espacamentoVertical,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+  @override
+  Widget build(BuildContext context) {
+    final etapas = EtapaOperacao.values;
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 56),
+      child: Column(
+        children: List.generate(etapas.length, (index) {
+          final etapa = etapas[index];
+          final concluidaOuAtual = !recusado && index <= etapaAtual.index;
+          final temProximo = index < etapas.length - 1;
+          final linhaAtiva = !recusado && index < etapaAtual.index;
+
+          final corCirculo = concluidaOuAtual
+              ? const Color(0xFF16A34A)
+              : const Color(0xFFD1D5DB);
+          final corIcone = concluidaOuAtual
+              ? const Color(0xFF052E16)
+              : const Color(0xFF6B7280);
+          final corTexto = concluidaOuAtual
+              ? const Color(0xFF16A34A)
+              : const Color(0xFF9CA3AF);
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 400),
-                    width: tamanhoCirculo,
-                    height: tamanhoCirculo,
+                  Container(
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
-                      color: corItem,
+                      color: corCirculo,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      etapa.icone,
-                      size: 22,
-                      color: isEtapaRecusada
-                          ? Colors.white
-                          : (isAlcancado ? Colors.black87 : Colors.black45),
-                    ),
+                    child: Icon(etapa.icon, color: corIcone, size: 20),
                   ),
-                  const SizedBox(width: 16),
-                  AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 400),
+                  const SizedBox(width: 14),
+                  Text(
+                    etapa.label,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: corItem,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: corTexto,
                     ),
-                    child: Text(etapa.titulo),
                   ),
                 ],
               ),
+              if (temProximo)
+                Container(
+                  margin: const EdgeInsets.only(left: 19),
+                  width: 2,
+                  height: 22,
+                  color: linhaAtiva
+                      ? const Color(0xFF16A34A)
+                      : const Color(0xFFE5E7EB),
+                ),
+            ],
+          );
+        }),
+      ),
+    );
+  }
+}
+
+class SlideIniciarPasseioWidget extends StatefulWidget {
+  final bool habilitado;
+  final Future<void> Function() onIniciarPasseio;
+
+  const SlideIniciarPasseioWidget({
+    super.key,
+    required this.habilitado,
+    required this.onIniciarPasseio,
+  });
+
+  @override
+  State<SlideIniciarPasseioWidget> createState() =>
+      _SlideIniciarPasseioWidgetState();
+}
+
+class _SlideIniciarPasseioWidgetState extends State<SlideIniciarPasseioWidget> {
+  double _dragX = 0;
+  bool _enviando = false;
+
+  void _resetarSlide() {
+    if (!mounted) return;
+    setState(() {
+      _dragX = 0;
+      _enviando = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final podeInteragir = widget.habilitado && !_enviando;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const double altura = 58;
+        const double thumbSize = 46;
+        const double paddingHorizontal = 6;
+        final double maxDrag =
+            (constraints.maxWidth - thumbSize - (paddingHorizontal * 2)).clamp(
+              0.0,
+              double.infinity,
             );
-          }),
-        ),
-      ],
+
+        return Opacity(
+          opacity: podeInteragir ? 1.0 : 0.45,
+          child: Container(
+            height: altura,
+            padding: const EdgeInsets.symmetric(horizontal: paddingHorizontal),
+            decoration: BoxDecoration(
+              color: podeInteragir
+                  ? const Color(0xFFE7F4EC)
+                  : Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(altura / 2),
+            ),
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                Center(
+                  child: Text(
+                    podeInteragir
+                        ? 'Deslize para iniciar passeio'
+                        : 'Aguardando status Pronto',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: podeInteragir
+                          ? const Color(0xFF1E8E4E)
+                          : Colors.grey.shade600,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: _dragX.clamp(0.0, maxDrag),
+                  child: GestureDetector(
+                    onHorizontalDragUpdate: !podeInteragir
+                        ? null
+                        : (details) {
+                            setState(() {
+                              _dragX = (_dragX + details.delta.dx).clamp(
+                                0.0,
+                                maxDrag,
+                              );
+                            });
+                          },
+                    onHorizontalDragEnd: !podeInteragir
+                        ? null
+                        : (_) async {
+                            if (maxDrag > 0 && _dragX >= maxDrag * 0.75) {
+                              setState(() {
+                                _dragX = maxDrag;
+                                _enviando = true;
+                              });
+                              try {
+                                await widget.onIniciarPasseio();
+                              } finally {
+                                _resetarSlide();
+                              }
+                            } else {
+                              setState(() => _dragX = 0);
+                            }
+                          },
+                    child: Container(
+                      width: thumbSize,
+                      height: thumbSize,
+                      decoration: BoxDecoration(
+                        color: podeInteragir
+                            ? const Color(0xFF1E8E4E)
+                            : Colors.grey.shade400,
+                        shape: BoxShape.circle,
+                      ),
+                      child: _enviando
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.directions_boat,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
