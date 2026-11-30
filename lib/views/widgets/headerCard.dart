@@ -43,7 +43,8 @@ class CustomHeader extends StatelessWidget {
                       border: Border.all(color: Colors.white54, width: 1.5),
                     ),
                     child: IconButton(
-                      onPressed: onBackPressed,
+                      onPressed:
+                          onBackPressed ?? () => Navigator.maybePop(context),
                       padding: EdgeInsets.zero,
                       alignment: Alignment.center,
                       icon: const Icon(
@@ -59,7 +60,7 @@ class CustomHeader extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 18,
+                    fontSize: 22,
                     height: 1.2,
                   ),
                 ),

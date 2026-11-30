@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/data/session/session_store.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/viewmodels/login_viewmodel.dart';
-import 'package:frontend/views/pages/admin_shell_page.dart';
 import 'package:frontend/views/pages/cadastroCliente_page.dart';
 import 'package:frontend/views/pages/home_page.dart';
+import 'package:frontend/views/widgets/headerCard.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -59,14 +58,9 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     if (error == null) {
-      final isAdmin = SessionStore.current?.user.isAdmin ?? false;
-      final destino = isAdmin
-          ? const AdminShellPage()
-          : const HomeClientePage();
-
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => destino),
+        MaterialPageRoute(builder: (context) => const HomeClientePage()),
       );
     }
   }
@@ -75,6 +69,33 @@ class _LoginPageState extends State<LoginPage> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const CadastroclientePage()),
+    );
+  }
+
+  Widget _buildCircularIcon(
+    BuildContext context, {
+    IconData icon = Icons.directions_boat,
+  }) {
+    const double size = 104;
+
+    return Center(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Theme.of(context).scaffoldBackgroundColor,
+          border: Border.all(color: _focusedBorderColor, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Icon(icon, size: 48, color: _focusedBorderColor),
+      ),
     );
   }
 
@@ -107,79 +128,99 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Login')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(color: _textColor, fontSize: 16),
-                  cursorColor: _focusedBorderColor,
-                  decoration: _inputDecoration(label: 'E-mail'),
-                  validator: _viewModel.validateEmail,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  style: const TextStyle(color: _textColor, fontSize: 16),
-                  cursorColor: _focusedBorderColor,
-                  decoration: _inputDecoration(label: 'Senha'),
-                  validator: _viewModel.validatePassword,
-                ),
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _errorMessage!,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _primaryButtonColor,
-                      foregroundColor: _primaryButtonTextColor,
-                    ),
-                    onPressed: _isLoading ? null : _submit,
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: _primaryButtonTextColor,
+      body: Column(
+        children: [
+          const CustomHeader(title: 'Login', showBackButton: false),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildCircularIcon(
+                          context,
+                          icon: Icons.directions_boat,
+                        ),
+                        const SizedBox(height: 28),
+                        TextFormField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          style: const TextStyle(
+                            color: _textColor,
+                            fontSize: 16,
+                          ),
+                          cursorColor: _focusedBorderColor,
+                          decoration: _inputDecoration(label: 'E-mail'),
+                          validator: _viewModel.validateEmail,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: true,
+                          style: const TextStyle(
+                            color: _textColor,
+                            fontSize: 16,
+                          ),
+                          cursorColor: _focusedBorderColor,
+                          decoration: _inputDecoration(label: 'Senha'),
+                          validator: _viewModel.validatePassword,
+                        ),
+                        if (_errorMessage != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            _errorMessage!,
+                            style: const TextStyle(color: Colors.red),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _primaryButtonColor,
+                              foregroundColor: _primaryButtonTextColor,
                             ),
-                          )
-                        : const Text('Entrar'),
+                            onPressed: _isLoading ? null : _submit,
+                            child: _isLoading
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: _primaryButtonTextColor,
+                                    ),
+                                  )
+                                : const Text('Entrar'),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text('Ainda não tem conta?'),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: _secondaryTextColor,
+                              ),
+                              onPressed: _isLoading ? null : _goToRegister,
+                              child: const Text('Criar conta'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('Ainda não tem conta?'),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: _secondaryTextColor,
-                      ),
-                      onPressed: _isLoading ? null : _goToRegister,
-                      child: const Text('Criar conta'),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

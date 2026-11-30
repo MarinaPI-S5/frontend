@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:frontend/data/session/session_store.dart';
 import 'package:frontend/models/pedido.dart';
+import 'package:frontend/views/widgets/headerCard.dart';
+import 'package:frontend/views/widgets/barraProgressoVertical.dart';
 import 'package:http/http.dart' as http;
 
 enum EtapaOperacao {
@@ -35,7 +37,6 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
   late Pedido _pedidoAtual;
   EtapaOperacao _etapaAtual = EtapaOperacao.emAnalise;
   bool _recusado = false;
-  bool _carregandoStatus = false;
 
   @override
   void initState() {
@@ -125,9 +126,6 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
     if (id.isEmpty) return;
 
     final token = SessionStore.current?.token.trim() ?? '';
-    if (mounted) {
-      setState(() => _carregandoStatus = true);
-    }
 
     try {
       final response = await http.get(
@@ -168,13 +166,7 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
           });
         }
       }
-    } catch (_) {
-      // Mantém estado atual em caso de falha de rede
-    } finally {
-      if (mounted) {
-        setState(() => _carregandoStatus = false);
-      }
-    }
+    } catch (_) {}
   }
 
   Future<void> _atualizarStatusNoBackend(EtapaOperacao novaEtapa) async {
@@ -220,6 +212,16 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
     }
   }
 
+  void _mostrarErro(Object e) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(e.toString().replaceFirst('Exception: ', '')),
+        backgroundColor: Colors.red.shade700,
+      ),
+    );
+  }
+
   Future<void> _iniciarPasseio() async {
     try {
       await _atualizarStatusNoBackend(EtapaOperacao.navegando);
@@ -228,13 +230,7 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
         const SnackBar(content: Text('Passeio iniciado! Status: Navegando.')),
       );
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      _mostrarErro(e);
     }
   }
 
@@ -246,32 +242,8 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
     try {
       await _atualizarStatusNoBackend(etapas[proximoIndex]);
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      _mostrarErro(e);
     }
-  }
-
-  String _textoBadgeStatus() {
-    if (_recusado) return 'Recusado';
-    if (_etapaAtual == EtapaOperacao.encerrado) return 'Encerrado';
-    return 'Em andamento';
-  }
-
-  Color _corFundoBadge() {
-    if (_recusado) return const Color(0xFFFFDADA);
-    if (_etapaAtual == EtapaOperacao.encerrado) return const Color(0xFFE7F4EC);
-    return const Color(0xFFFFF3E0);
-  }
-
-  Color _corTextoBadge() {
-    if (_recusado) return const Color(0xFFE53950);
-    if (_etapaAtual == EtapaOperacao.encerrado) return const Color(0xFF1E8E4E);
-    return const Color(0xFFEF6C00);
   }
 
   @override
@@ -286,308 +258,99 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF111827),
-        elevation: 0,
-        title: const Text(
-          'Status do Pedido',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        ),
-        actions: [
-          IconButton(
-            onPressed: _carregandoStatus ? null : _buscarStatusAtualizado,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Atualizar status',
+      body: Column(
+        children: [
+          CustomHeader(
+            title: 'Status do Pedido',
+            showBackButton: true,
+            onBackPressed: () => Navigator.maybePop(context),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _buscarStatusAtualizado,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(
+                          color: Colors.grey.shade300,
+                          width: 1,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  nomeEmbarcacao,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF111827),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              StatusPedidoBadge(
+                                recusado: _recusado,
+                                etapaAtual: _etapaAtual,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          EtapasOperacaoTimeline(
+                            etapaAtual: _etapaAtual,
+                            recusado: _recusado,
+                          ),
+                          const SizedBox(height: 24),
+                          SlideIniciarPasseioWidget(
+                            habilitado: podeDeslizar,
+                            onIniciarPasseio: _iniciarPasseio,
+                          ),
+                          if (isAdmin) ...[
+                            const SizedBox(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                OutlinedButton(
+                                  onPressed:
+                                      _etapaAtual == EtapaOperacao.encerrado
+                                      ? null
+                                      : _avancarEtapaAdmin,
+                                  style: OutlinedButton.styleFrom(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                  ),
+                                  child: const Text('Avançar Etapa'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _buscarStatusAtualizado,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: Colors.grey.shade300, width: 1),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            nomeEmbarcacao,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF111827),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _corFundoBadge(),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            _textoBadgeStatus(),
-                            style: TextStyle(
-                              color: _corTextoBadge(),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    _buildTimeline(),
-                    const SizedBox(height: 24),
-                    SlideIniciarPasseioWidget(
-                      habilitado: podeDeslizar,
-                      onIniciarPasseio: _iniciarPasseio,
-                    ),
-                    if (isAdmin) ...[
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          OutlinedButton(
-                            onPressed: _etapaAtual == EtapaOperacao.encerrado
-                                ? null
-                                : _avancarEtapaAdmin,
-                            style: OutlinedButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                            ),
-                            child: const Text('Avançar Etapa'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTimeline() {
-    final etapas = EtapaOperacao.values;
-
-    return Padding(
-      padding: const EdgeInsets.only(left: 56),
-      child: Column(
-        children: List.generate(etapas.length, (index) {
-          final etapa = etapas[index];
-          final concluidaOuAtual = !_recusado && index <= _etapaAtual.index;
-          final temProximo = index < etapas.length - 1;
-          final linhaAtiva = !_recusado && index < _etapaAtual.index;
-
-          final corCirculo = concluidaOuAtual
-              ? const Color(0xFF16A34A)
-              : const Color(0xFFD1D5DB);
-          final corIcone = concluidaOuAtual
-              ? const Color(0xFF052E16)
-              : const Color(0xFF6B7280);
-          final corTexto = concluidaOuAtual
-              ? const Color(0xFF16A34A)
-              : const Color(0xFF9CA3AF);
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: corCirculo,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(etapa.icon, color: corIcone, size: 20),
-                  ),
-                  const SizedBox(width: 14),
-                  Text(
-                    etapa.label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: corTexto,
-                    ),
-                  ),
-                ],
-              ),
-              if (temProximo)
-                Container(
-                  margin: const EdgeInsets.only(left: 19),
-                  width: 2,
-                  height: 22,
-                  color: linhaAtiva
-                      ? const Color(0xFF16A34A)
-                      : const Color(0xFFE5E7EB),
-                ),
-            ],
-          );
-        }),
-      ),
-    );
-  }
-}
-
-class SlideIniciarPasseioWidget extends StatefulWidget {
-  final bool habilitado;
-  final Future<void> Function() onIniciarPasseio;
-
-  const SlideIniciarPasseioWidget({
-    super.key,
-    required this.habilitado,
-    required this.onIniciarPasseio,
-  });
-
-  @override
-  State<SlideIniciarPasseioWidget> createState() =>
-      _SlideIniciarPasseioWidgetState();
-}
-
-class _SlideIniciarPasseioWidgetState extends State<SlideIniciarPasseioWidget> {
-  double _dragX = 0;
-  bool _enviando = false;
-
-  void _resetarSlide() {
-    if (!mounted) return;
-    setState(() {
-      _dragX = 0;
-      _enviando = false;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final podeInteragir = widget.habilitado && !_enviando;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const double altura = 58;
-        const double thumbSize = 46;
-        const double paddingHorizontal = 6;
-        final double maxDrag =
-            (constraints.maxWidth - thumbSize - (paddingHorizontal * 2)).clamp(
-              0.0,
-              double.infinity,
-            );
-
-        return Opacity(
-          opacity: podeInteragir ? 1.0 : 0.45,
-          child: Container(
-            height: altura,
-            padding: const EdgeInsets.symmetric(horizontal: paddingHorizontal),
-            decoration: BoxDecoration(
-              color: podeInteragir
-                  ? const Color(0xFFE7F4EC)
-                  : Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(altura / 2),
-            ),
-            child: Stack(
-              alignment: Alignment.centerLeft,
-              children: [
-                Center(
-                  child: Text(
-                    podeInteragir
-                        ? 'Deslize para iniciar passeio'
-                        : 'Aguardando status Pronto',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: podeInteragir
-                          ? const Color(0xFF1E8E4E)
-                          : Colors.grey.shade600,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: _dragX.clamp(0.0, maxDrag),
-                  child: GestureDetector(
-                    onHorizontalDragUpdate: !podeInteragir
-                        ? null
-                        : (details) {
-                            setState(() {
-                              _dragX = (_dragX + details.delta.dx).clamp(
-                                0.0,
-                                maxDrag,
-                              );
-                            });
-                          },
-                    onHorizontalDragEnd: !podeInteragir
-                        ? null
-                        : (_) async {
-                            if (maxDrag > 0 && _dragX >= maxDrag * 0.75) {
-                              setState(() {
-                                _dragX = maxDrag;
-                                _enviando = true;
-                              });
-                              try {
-                                await widget.onIniciarPasseio();
-                              } finally {
-                                _resetarSlide();
-                              }
-                            } else {
-                              setState(() => _dragX = 0);
-                            }
-                          },
-                    child: Container(
-                      width: thumbSize,
-                      height: thumbSize,
-                      decoration: BoxDecoration(
-                        color: podeInteragir
-                            ? const Color(0xFF1E8E4E)
-                            : Colors.grey.shade400,
-                        shape: BoxShape.circle,
-                      ),
-                      child: _enviando
-                          ? const Padding(
-                              padding: EdgeInsets.all(12),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.directions_boat,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

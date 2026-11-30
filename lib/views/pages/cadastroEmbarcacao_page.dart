@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/models/documento_embarcacao.dart';
 import 'package:frontend/viewmodels/cadastroEmbarcacao_viewmodel.dart';
+import 'package:frontend/views/widgets/headerCard.dart';
 
 class CadastroembarcacaoPage extends StatefulWidget {
   const CadastroembarcacaoPage({super.key});
@@ -25,112 +26,122 @@ class _CadastroembarcacaoPageState extends State<CadastroembarcacaoPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        title: const Text('Cadastrar Embarcação'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 600),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(
-                          color: Colors.grey.shade400,
-                          width: 0.8,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.03),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TextFormField(
-                            controller: _nameController,
-                            decoration: const InputDecoration(
-                              labelText: 'Nome da embarcação',
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Informe o nome da embarcação';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 24),
-
-                          ValueListenableBuilder<DocumentoEmbarcacao?>(
-                            valueListenable: _viewModel.boatdocNotifier,
-                            builder: (context, doc, child) {
-                              return _buildDocumentCard(
-                                title: 'Documento TIE',
-                                documento: doc,
-                                onTap: _viewModel.selecionarBoatdoc,
-                                onRemove: _viewModel.removerBoatdoc,
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 32),
-
-                          ValueListenableBuilder<DocumentoEmbarcacao?>(
-                            valueListenable: _viewModel.insuranceNotifier,
-                            builder: (context, doc, child) {
-                              return _buildDocumentCard(
-                                title: 'Seguro obrigatório DEPEM',
-                                documento: doc,
-                                onTap: _viewModel.selecionarInsurance,
-                                onRemove: _viewModel.removerInsurance,
-                              );
-                            },
-                          ),
-
-                          ValueListenableBuilder<String?>(
-                            valueListenable: _viewModel.errorNotifier,
-                            builder: (context, error, child) {
-                              if (error == null) return const SizedBox.shrink();
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: Text(
-                                  error,
-                                  style: const TextStyle(
-                                    color: Colors.red,
-                                    fontSize: 13,
-                                  ),
+      body: Column(
+        children: [
+          CustomHeader(
+            title: 'Cadastrar Embarcação',
+            showBackButton: true,
+            onBackPressed: () => Navigator.maybePop(context),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 600),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(
+                                color: Colors.grey.shade400,
+                                width: 0.8,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.03),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
                                 ),
-                              );
-                            },
+                              ],
+                            ),
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextFormField(
+                                  controller: _nameController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Nome da embarcação',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'Informe o nome da embarcação';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 24),
+
+                                ValueListenableBuilder<DocumentoEmbarcacao?>(
+                                  valueListenable: _viewModel.boatdocNotifier,
+                                  builder: (context, doc, child) {
+                                    return _buildDocumentCard(
+                                      title: 'Documento TIE',
+                                      documento: doc,
+                                      onTap: _viewModel.selecionarBoatdoc,
+                                      onRemove: _viewModel.removerBoatdoc,
+                                    );
+                                  },
+                                ),
+
+                                const SizedBox(height: 32),
+
+                                ValueListenableBuilder<DocumentoEmbarcacao?>(
+                                  valueListenable: _viewModel.insuranceNotifier,
+                                  builder: (context, doc, child) {
+                                    return _buildDocumentCard(
+                                      title: 'Seguro obrigatório DEPEM',
+                                      documento: doc,
+                                      onTap: _viewModel.selecionarInsurance,
+                                      onRemove: _viewModel.removerInsurance,
+                                    );
+                                  },
+                                ),
+
+                                ValueListenableBuilder<String?>(
+                                  valueListenable: _viewModel.errorNotifier,
+                                  builder: (context, error, child) {
+                                    if (error == null) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 12),
+                                      child: Text(
+                                        error,
+                                        style: const TextStyle(
+                                          color: Colors.red,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+
+                                const SizedBox(height: 40),
+
+                                _buildSubmitButton(),
+                              ],
+                            ),
                           ),
-
-                          const SizedBox(height: 40),
-
-                          _buildSubmitButton(),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:frontend/views/pages/cadastroCliente_page.dart';
 import 'package:frontend/views/pages/cadastroEmbarcacao_page.dart';
 import 'package:frontend/views/pages/pedidoProgress_page.dart';
 import 'package:frontend/views/widgets/action_card.dart';
+import 'package:frontend/views/widgets/headerCard.dart';
 import 'package:frontend/views/widgets/historico_pedidos.dart';
 import 'package:frontend/views/widgets/navbarCard.dart';
 
@@ -53,48 +54,90 @@ class _HomeClientePageState extends State<HomeClientePage> {
     }
   }
 
+  String _tituloHeader(AuthSession? session) {
+    final user = session?.user;
+    if (user == null) return 'Início';
+
+    final email = user.email.trim();
+    if (email.contains('@')) {
+      final parteLocal = email.split('@').first.trim();
+      if (parteLocal.isNotEmpty) {
+        final formatado = parteLocal
+            .replaceAll(RegExp(r'[._-]+'), ' ')
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((p) => p.isNotEmpty)
+            .map((p) => p[0].toUpperCase() + p.substring(1).toLowerCase())
+            .join(' ');
+        if (formatado.isNotEmpty) {
+          return 'Olá, $formatado';
+        }
+      }
+    }
+
+    return 'Início';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () => _viewModel.carregarHistorico(forcar: true),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildAcoesCard(),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: ValueListenableBuilder<List<Pedido>>(
-                  valueListenable: _viewModel.pedidosNotifier,
-                  builder: (context, pedidos, _) {
-                    return ValueListenableBuilder<bool>(
-                      valueListenable: _viewModel.isLoadingNotifier,
-                      builder: (context, isLoading, _) {
-                        return ValueListenableBuilder<String?>(
-                          valueListenable: _viewModel.erroNotifier,
-                          builder: (context, erro, _) {
-                            return HistoricoPedidosCard(
-                              pedidos: pedidos,
-                              isLoading: isLoading,
-                              erro: erro,
-                              onRefresh: () =>
-                                  _viewModel.carregarHistorico(forcar: true),
-                              onTapPedido: _abrirProgresso,
-                            );
-                          },
-                        );
-                      },
-                    );
-                  },
+      body: Column(
+        children: [
+          ValueListenableBuilder<AuthSession?>(
+            valueListenable: SessionStore.notifier,
+            builder: (context, session, _) {
+              return CustomHeader(
+                title: _tituloHeader(session),
+                showBackButton: false,
+              );
+            },
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => _viewModel.carregarHistorico(forcar: true),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildAcoesCard(),
+                    const SizedBox(height: 32),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ValueListenableBuilder<List<Pedido>>(
+                        valueListenable: _viewModel.pedidosNotifier,
+                        builder: (context, pedidos, _) {
+                          return ValueListenableBuilder<bool>(
+                            valueListenable: _viewModel.isLoadingNotifier,
+                            builder: (context, isLoading, _) {
+                              return ValueListenableBuilder<String?>(
+                                valueListenable: _viewModel.erroNotifier,
+                                builder: (context, erro, _) {
+                                  return HistoricoPedidosCard(
+                                    pedidos: pedidos,
+                                    isLoading: isLoading,
+                                    erro: erro,
+                                    onRefresh: () => _viewModel
+                                        .carregarHistorico(forcar: true),
+                                    onTapPedido: _abrirProgresso,
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
       bottomNavigationBar: ValueListenableBuilder<AuthSession?>(
         valueListenable: SessionStore.notifier,
@@ -162,7 +205,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: ActionCardWidget(
-                      icon: isAdmin ? Icons.fact_check : Icons.directions_boat,
+                      icon: isAdmin ? Icons.fact_check : Icons.receipt_long,
                       color: Colors.blue,
                       title: 'Novo\nPedido',
                       onTap: _abrirAgendamento,
