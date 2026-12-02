@@ -15,6 +15,7 @@ class FilaavaliacaoPage extends StatefulWidget {
 
 class _FilaavaliacaoPageState extends State<FilaavaliacaoPage> {
   static const String _baseUrl = 'http://localhost:3000/api/v1';
+
   late Future<List<Pedido>> _pedidosFuture;
 
   @override
@@ -25,6 +26,7 @@ class _FilaavaliacaoPageState extends State<FilaavaliacaoPage> {
 
   Future<List<Pedido>> _buscarPedidos() async {
     final token = SessionStore.current?.token.trim() ?? '';
+
     final response = await http.get(
       Uri.parse('$_baseUrl/departure'),
       headers: {
@@ -44,7 +46,8 @@ class _FilaavaliacaoPageState extends State<FilaavaliacaoPage> {
     if (response.body.trim().isEmpty) return [];
 
     final decoded = jsonDecode(response.body);
-    final List<dynamic> listaBruta;
+
+    List<dynamic> listaBruta = [];
 
     if (decoded is List) {
       listaBruta = decoded;
@@ -54,21 +57,27 @@ class _FilaavaliacaoPageState extends State<FilaavaliacaoPage> {
           decoded['departures'] ??
           decoded['pedidos'] ??
           decoded['items'];
-      listaBruta = candidato is List ? candidato : [];
-    } else {
-      listaBruta = [];
+
+      if (candidato is List) {
+        listaBruta = candidato;
+      }
     }
 
-    return listaBruta
-        .whereType()
+    // Filtra somente pedidos que ainda estão em análise.
+    final pedidosPendentes = listaBruta
+        .whereType<Map>()
+        .where((item) => item['status']?.toString() == 'analise')
         .map((item) => Pedido.fromJson(Map<String, dynamic>.from(item)))
         .toList();
+
+    return pedidosPendentes;
   }
 
   Future<void> _recarregar() async {
     setState(() {
       _pedidosFuture = _buscarPedidos();
     });
+
     await _pedidosFuture;
   }
 
@@ -114,13 +123,14 @@ class _FilaavaliacaoPageState extends State<FilaavaliacaoPage> {
             }
 
             final pedidos = snapshot.data ?? [];
+
             if (pedidos.isEmpty) {
               return RefreshIndicator(
                 onRefresh: _recarregar,
                 child: ListView(
                   children: const [
                     SizedBox(height: 120),
-                    Center(child: Text('Nenhum pedido encontrado.')),
+                    Center(child: Text('Nenhum pedido aguardando avaliação.')),
                   ],
                 ),
               );
@@ -134,6 +144,7 @@ class _FilaavaliacaoPageState extends State<FilaavaliacaoPage> {
                   itemCount: pedidos.length,
                   itemBuilder: (context, index) {
                     final pedidoAtual = pedidos[index];
+
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 30),
                       child: Center(child: PedidoCard(pedido: pedidoAtual)),

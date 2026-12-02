@@ -10,84 +10,87 @@ class Retornocard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () {},
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: Colors.grey, width: 0.5),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            spacing: 16,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
+    final retornou = saida.horarioRetorno != "--:--";
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 600),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: Colors.grey.shade300, width: 0.8),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
                     saida.embarcacao,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 24,
+                      fontSize: 21,
                       fontWeight: FontWeight.bold,
+                      color: Color(0xFF111827),
                     ),
                   ),
-                  StatusBadge(concluido: saida.horarioRetorno != "--:--"),
-                ],
-              ),
+                ),
+                const SizedBox(width: 10),
+                StatusBadge(concluido: retornou),
+              ],
+            ),
 
-              _linha('Responsavel', saida.responsavel),
+            const SizedBox(height: 20),
 
-              _linha('Dono', saida.dono),
+            _linha('Responsável', saida.responsavel),
+            _linha('Dono', saida.dono),
+            _linha('Horário de saída', saida.horarioSaida),
+            _linha('Retorno previsto', saida.horarioPrevisto),
+            _linha('Retorno efetivo', saida.horarioRetorno),
+            _linha('Telefone', saida.telefone),
 
-              _linha('Horario de saída', saida.horarioSaida.toString()),
+            const SizedBox(height: 18),
 
-              _linha(
-                'Horario de retorno previsto',
-                saida.horarioPrevisto.toString(),
-              ),
-
-              _linha(
-                'Horario de retorno efetivo',
-                saida.horarioRetorno.toString(),
-              ),
-
-              _linha("Telefone", saida.telefone),
-
-              SizedBox(width: 6),
-
-              Messagebutton(),
-            ],
-          ),
+            Align(alignment: Alignment.centerRight, child: Messagebutton()),
+          ],
         ),
       ),
     );
   }
 
   Widget _linha(String titulo, String valor) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 4,
-          child: Text(
-            titulo,
-            style: const TextStyle(fontSize: 18, color: Colors.grey),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 5,
+            child: Text(
+              titulo,
+              style: const TextStyle(fontSize: 15, color: Colors.grey),
+            ),
           ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          flex: 5,
-          child: Text(
-            valor,
-            textAlign: TextAlign.end,
-            style: const TextStyle(fontSize: 18),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 5,
+            child: Text(
+              valor,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF1F2937),
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

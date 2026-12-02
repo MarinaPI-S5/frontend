@@ -185,7 +185,25 @@ class _AdminShellPageState extends State<AdminShellPage> {
         }
       }
 
-      final pedidosCarregados = listaBruta.whereType<Map>().map((item) {
+      final pedidosOrdenados = listaBruta.whereType<Map>().toList();
+
+      pedidosOrdenados.sort((a, b) {
+        final dataA = DateTime.tryParse(
+          (a['createdAt'] ?? a['date'] ?? '').toString(),
+        );
+
+        final dataB = DateTime.tryParse(
+          (b['createdAt'] ?? b['date'] ?? '').toString(),
+        );
+
+        if (dataA == null && dataB == null) return 0;
+        if (dataA == null) return 1;
+        if (dataB == null) return -1;
+
+        return dataB.compareTo(dataA);
+      });
+
+      final pedidosCarregados = pedidosOrdenados.take(10).map((item) {
         final rawMap = Map<String, dynamic>.from(item);
 
         final pedido = Pedido.fromJson(rawMap);
