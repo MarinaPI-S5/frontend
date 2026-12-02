@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/models/pedido_admin_item.dart';
 import 'package:frontend/views/widgets/pedidoAdminTile.dart';
+import 'package:frontend/models/pedido.dart';
 
 class AdminPedidosSection extends StatelessWidget {
   final List<PedidoAdminItem> pedidos;
   final bool isLoading;
   final String? erro;
   final VoidCallback onRefresh;
+  final ValueChanged<Pedido> onTapPedido;
 
   const AdminPedidosSection({
     super.key,
@@ -14,6 +16,7 @@ class AdminPedidosSection extends StatelessWidget {
     required this.isLoading,
     required this.erro,
     required this.onRefresh,
+    required this.onTapPedido,
   });
 
   @override
@@ -68,7 +71,12 @@ class AdminPedidosSection extends StatelessWidget {
               itemCount: pedidos.length,
               separatorBuilder: (_, _) => const Divider(height: 12),
               itemBuilder: (context, index) {
-                return PedidoAdminTile(item: pedidos[index]);
+                final item = pedidos[index];
+
+                return PedidoAdminTile(
+                  item: item,
+                  onTap: () => onTapPedido(item.pedido),
+                );
               },
             ),
         ],

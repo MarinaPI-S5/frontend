@@ -7,6 +7,7 @@ import 'package:frontend/views/widgets/headerCard.dart';
 import 'package:frontend/views/widgets/barraProgressoVertical.dart';
 import 'package:frontend/views/widgets/slideIniciarPasseio.dart';
 import 'package:frontend/views/widgets/slideRetornarEmbarcacao.dart';
+import 'package:frontend/views/widgets/slideEncerrarPedido.dart';
 import 'package:http/http.dart' as http;
 
 enum EtapaOperacao {
@@ -324,15 +325,55 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
     }
   }
 
-  Future<void> _avancarEtapaAdmin() async {
-    final etapas = EtapaOperacao.values;
-    final proximoIndex = _etapaAtual.index + 1;
-    if (proximoIndex >= etapas.length) return;
+  Future<void> _encerrarPedido() async {
+    final token = SessionStore.current?.token ?? '';
+    final id = _pedidoAtual.id;
 
     try {
-      await _atualizarStatusNoBackend(etapas[proximoIndex]);
+      final response = await http.put(
+        Uri.parse('$_baseUrl/departure/$id/finish'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          _etapaAtual = EtapaOperacao.encerrado;
+        });
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Pedido encerrado com sucesso!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        final body = jsonDecode(response.body);
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              body['message'] ?? 'Não foi possível encerrar o pedido.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } catch (e) {
-      _mostrarErro(e);
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erro ao encerrar pedido: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -407,34 +448,24 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
                             recusado: _recusado,
                           ),
                           const SizedBox(height: 24),
-                          if (_etapaAtual == EtapaOperacao.navegando)
-                            SlideRetornarEmbarcacaoWidget(
-                              habilitado: true,
-                              onRetornarEmbarcacao: _retornarDoPasseio,
-                            )
-                          else
-                            SlideIniciarPasseioWidget(
-                              habilitado: podeDeslizar,
-                              onIniciarPasseio: _iniciarPasseio,
-                            ),
-                          if (isAdmin) ...[
+                          if (!isAdmin) ...{
+                            if (_etapaAtual == EtapaOperacao.navegando)
+                              SlideRetornarEmbarcacaoWidget(
+                                habilitado: true,
+                                onRetornarEmbarcacao: _retornarDoPasseio,
+                              )
+                            else
+                              SlideIniciarPasseioWidget(
+                                habilitado: podeDeslizar,
+                                onIniciarPasseio: _iniciarPasseio,
+                              ),
+                          },
+                          if (isAdmin &&
+                              _etapaAtual == EtapaOperacao.retornando) ...[
                             const SizedBox(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                OutlinedButton(
-                                  onPressed:
-                                      _etapaAtual == EtapaOperacao.encerrado
-                                      ? null
-                                      : _avancarEtapaAdmin,
-                                  style: OutlinedButton.styleFrom(
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                  ),
-                                  child: const Text('Avançar Etapa'),
-                                ),
-                              ],
+                            SlideEncerrarPedidoWidget(
+                              habilitado: true,
+                              onEncerrarPedido: _encerrarPedido,
                             ),
                           ],
                         ],

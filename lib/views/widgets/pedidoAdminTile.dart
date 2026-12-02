@@ -3,8 +3,9 @@ import 'package:frontend/models/pedido_admin_item.dart';
 
 class PedidoAdminTile extends StatelessWidget {
   final PedidoAdminItem item;
+  final VoidCallback? onTap;
 
-  const PedidoAdminTile({super.key, required this.item});
+  const PedidoAdminTile({super.key, required this.item, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -12,6 +13,7 @@ class PedidoAdminTile extends StatelessWidget {
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      onTap: onTap,
       leading: const Icon(Icons.person, color: Colors.blue),
       title: Text(
         item.nomeCliente,

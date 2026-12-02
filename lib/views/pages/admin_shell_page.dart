@@ -11,6 +11,7 @@ import 'package:frontend/views/pages/filaRetorno_page.dart';
 import 'package:frontend/views/widgets/adminActionCard.dart';
 import 'package:frontend/views/widgets//adminPedidosSection.dart';
 import 'package:frontend/views/widgets/adminBottomNav.dart';
+import 'package:frontend/views/pages/pedidoProgress_page.dart';
 import 'package:http/http.dart' as http;
 
 class AdminShellPage extends StatefulWidget {
@@ -39,6 +40,17 @@ class _AdminShellPageState extends State<AdminShellPage> {
   bool _pareceEmail(String valor) {
     final v = valor.trim();
     return v.contains('@') && v.contains('.');
+  }
+
+  Future<void> _abrirProgresso(Pedido pedido) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => PedidoProgressPage(pedido: pedido)),
+    );
+
+    if (mounted) {
+      await _carregarPedidosClientes();
+    }
   }
 
   String _extrairNomeProprietario(Map<String, dynamic> rawJson, Pedido pedido) {
@@ -346,6 +358,7 @@ class _AdminShellPageState extends State<AdminShellPage> {
                       isLoading: _isLoadingPedidos,
                       erro: _erroPedidos,
                       onRefresh: _carregarPedidosClientes,
+                      onTapPedido: _abrirProgresso,
                     ),
                   ),
                 ),
