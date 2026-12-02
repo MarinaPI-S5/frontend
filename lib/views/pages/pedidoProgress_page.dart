@@ -5,6 +5,8 @@ import 'package:frontend/data/session/session_store.dart';
 import 'package:frontend/models/pedido.dart';
 import 'package:frontend/views/widgets/headerCard.dart';
 import 'package:frontend/views/widgets/barraProgressoVertical.dart';
+import 'package:frontend/views/widgets/slideIniciarPasseio.dart';
+import 'package:frontend/views/widgets/slideRetornarEmbarcacao.dart';
 import 'package:http/http.dart' as http;
 
 enum EtapaOperacao {
@@ -223,11 +225,99 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
   }
 
   Future<void> _iniciarPasseio() async {
+    final id = _pedidoAtual.id?.trim() ?? '';
+
+    if (id.isEmpty) {
+      _mostrarErro(Exception('ID do pedido não encontrado.'));
+      return;
+    }
+
+    final token = SessionStore.current?.token.trim() ?? '';
+
     try {
-      await _atualizarStatusNoBackend(EtapaOperacao.navegando);
+      final response = await http.put(
+        Uri.parse('$_baseUrl/departure/$id/start'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'status': 'navegando'}),
+      );
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        String msg = 'Erro ao iniciar passeio (${response.statusCode})';
+
+        if (response.body.trim().isNotEmpty) {
+          try {
+            final decoded = jsonDecode(response.body);
+            if (decoded is Map && decoded['message'] != null) {
+              msg = decoded['message'].toString();
+            }
+          } catch (_) {}
+        }
+
+        throw Exception(msg);
+      }
+
       if (!mounted) return;
+
+      setState(() {
+        _recusado = false;
+        _etapaAtual = EtapaOperacao.navegando;
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Passeio iniciado! Status: Navegando.')),
+      );
+    } catch (e) {
+      _mostrarErro(e);
+    }
+  }
+
+  Future<void> _retornarDoPasseio() async {
+    final id = _pedidoAtual.id?.trim() ?? '';
+
+    if (id.isEmpty) {
+      _mostrarErro(Exception('ID do pedido não encontrado.'));
+      return;
+    }
+
+    final token = SessionStore.current?.token.trim() ?? '';
+
+    try {
+      final response = await http.put(
+        Uri.parse('$_baseUrl/departure/$id/return'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'status': 'retornando'}),
+      );
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        String msg = 'Erro ao retornar do passeio (${response.statusCode})';
+
+        if (response.body.trim().isNotEmpty) {
+          try {
+            final decoded = jsonDecode(response.body);
+            if (decoded is Map && decoded['message'] != null) {
+              msg = decoded['message'].toString();
+            }
+          } catch (_) {}
+        }
+
+        throw Exception(msg);
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _recusado = false;
+        _etapaAtual = EtapaOperacao.retornando;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Passeio retornado! Status: Retornando.')),
       );
     } catch (e) {
       _mostrarErro(e);
@@ -317,10 +407,16 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
                             recusado: _recusado,
                           ),
                           const SizedBox(height: 24),
-                          SlideIniciarPasseioWidget(
-                            habilitado: podeDeslizar,
-                            onIniciarPasseio: _iniciarPasseio,
-                          ),
+                          if (_etapaAtual == EtapaOperacao.navegando)
+                            SlideRetornarEmbarcacaoWidget(
+                              habilitado: true,
+                              onRetornarEmbarcacao: _retornarDoPasseio,
+                            )
+                          else
+                            SlideIniciarPasseioWidget(
+                              habilitado: podeDeslizar,
+                              onIniciarPasseio: _iniciarPasseio,
+                            ),
                           if (isAdmin) ...[
                             const SizedBox(height: 16),
                             Row(
