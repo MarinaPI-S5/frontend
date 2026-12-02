@@ -17,7 +17,6 @@ class HomePage extends StatelessWidget {
       );
     }
 
-    // Identifica o tipo de usuário.
     final tipoUsuario = session.user.role.toLowerCase();
 
     switch (tipoUsuario) {

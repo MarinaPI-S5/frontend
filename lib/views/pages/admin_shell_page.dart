@@ -5,7 +5,7 @@ import 'package:frontend/data/session/session_store.dart';
 import 'package:frontend/models/pedido.dart';
 import 'package:frontend/models/pedido_admin_item.dart';
 import 'package:frontend/views/pages/cadastroCliente_page.dart';
-import 'package:frontend/views/pages/cadastroEmbarcacao_page.dart';
+import 'package:frontend/views/widgets/logoutButton.dart';
 import 'package:frontend/views/pages/filaAvaliacao_page.dart';
 import 'package:frontend/views/pages/filaRetorno_page.dart';
 import 'package:frontend/views/widgets/adminActionCard.dart';
@@ -265,6 +265,7 @@ class _AdminShellPageState extends State<AdminShellPage> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
         elevation: 0,
+        actions: const [LogoutButton()],
       ),
 
       bottomNavigationBar: AdminBottomNav(

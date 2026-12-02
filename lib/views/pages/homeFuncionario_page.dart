@@ -5,6 +5,7 @@ import 'package:frontend/data/session/session_store.dart';
 import 'package:frontend/models/pedido.dart';
 import 'package:frontend/views/widgets/slideButton.dart';
 import 'package:frontend/views/pages/preparacaoPedido_page.dart';
+import 'package:frontend/views/widgets/logoutButton.dart';
 import 'package:http/http.dart' as http;
 
 class HomeFuncionarioPage extends StatefulWidget {
@@ -264,6 +265,7 @@ class _HomeFuncionarioPageState extends State<HomeFuncionarioPage> {
             onPressed: _buscarPedidos,
             icon: const Icon(Icons.refresh),
           ),
+          const LogoutButton(),
         ],
       ),
       body: SafeArea(

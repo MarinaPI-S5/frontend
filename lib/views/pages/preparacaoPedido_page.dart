@@ -66,12 +66,6 @@ class _PreparacaoPedidoPageState extends State<PreparacaoPedidoPage> {
         body: jsonEncode({'status': 'pronto'}),
       );
 
-      print('URL: $_baseUrl/departure/$id');
-      print('ID: $id');
-      print('Status enviado: pronto');
-      print('Código HTTP: ${response.statusCode}');
-      print('Resposta do servidor: ${response.body}');
-
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception(
           'Não foi possível finalizar o pedido (${response.statusCode}).',

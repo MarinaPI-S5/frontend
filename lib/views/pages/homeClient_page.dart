@@ -10,6 +10,7 @@ import 'package:frontend/views/pages/pedidoProgress_page.dart';
 import 'package:frontend/views/widgets/action_card.dart';
 import 'package:frontend/views/widgets/headerCard.dart';
 import 'package:frontend/views/widgets/historico_pedidos.dart';
+import 'package:frontend/views/widgets/logoutButton.dart';
 import 'package:frontend/views/widgets/navbarCard.dart';
 
 class HomeClientePage extends StatefulWidget {
@@ -89,6 +90,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
               return CustomHeader(
                 title: _tituloHeader(session),
                 showBackButton: false,
+                action: const LogoutButton(),
               );
             },
           ),
