@@ -63,8 +63,14 @@ class _PreparacaoPedidoPageState extends State<PreparacaoPedidoPage> {
           'Content-Type': 'application/json',
           if (token.isNotEmpty) 'Authorization': 'Bearer $token',
         },
-        body: jsonEncode({'status': 'ready'}),
+        body: jsonEncode({'status': 'pronto'}),
       );
+
+      print('URL: $_baseUrl/departure/$id');
+      print('ID: $id');
+      print('Status enviado: pronto');
+      print('Código HTTP: ${response.statusCode}');
+      print('Resposta do servidor: ${response.body}');
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception(
