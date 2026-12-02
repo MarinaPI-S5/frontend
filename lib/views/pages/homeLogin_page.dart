@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/viewmodels/login_viewmodel.dart';
 import 'package:frontend/views/pages/cadastroCliente_page.dart';
+import 'package:frontend/views/pages/admin_shell_page.dart';
 import 'package:frontend/views/pages/home_page.dart';
 import 'package:frontend/views/widgets/headerCard.dart';
 
@@ -60,16 +61,14 @@ class _LoginPageState extends State<LoginPage> {
     if (error == null) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const HomeClientePage()),
+        MaterialPageRoute(builder: (context) => const HomePage()),
       );
     }
   }
 
   void _goToRegister() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const CadastroclientePage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CadastroclientePage()));
   }
 
   Widget _buildCircularIcon(
