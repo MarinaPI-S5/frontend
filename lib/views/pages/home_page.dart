@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/data/session/session_store.dart';
 import 'package:frontend/views/pages/admin_shell_page.dart';
 import 'package:frontend/views/pages/homeClient_page.dart';
+import 'package:frontend/views/pages/homeFuncionario_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -23,6 +24,12 @@ class HomePage extends StatelessWidget {
       case 'admin':
       case 'administrador':
         return const AdminShellPage();
+
+      case 'employe':
+      case 'employee':
+      case 'funcionario':
+      case 'funcionário':
+        return const HomeFuncionarioPage();
 
       case 'client':
       case 'cliente':

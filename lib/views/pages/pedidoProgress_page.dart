@@ -111,7 +111,7 @@ class _PedidoProgressPageState extends State<PedidoProgressPage> {
       case EtapaOperacao.emPreparo:
         return 'em preparo';
       case EtapaOperacao.pronto:
-        return 'em preparo';
+        return 'ready';
       case EtapaOperacao.navegando:
         return 'retornando';
       case EtapaOperacao.retornando:
